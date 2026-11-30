@@ -102,7 +102,7 @@ export default class Point extends Draggable {
           vec1 = Vector.scale(vec1, this.size * 2 + textPadding);
           vec2 = Vector.scale(vec2, this.size * 2 + textPadding);
           ctx.beginPath();
-          ctx.moveTo(this.x + vec1.x, this.y + vec2.x);
+          ctx.moveTo(this.x + vec1.x, this.y + vec1.y);
           ctx.lineTo(this.x + vec1.x + vec2.x, this.y + vec1.y + vec2.y);
           ctx.lineTo(this.x + vec2.x, this.y + vec2.y);
           ctx.stroke();
@@ -181,7 +181,7 @@ export default class Point extends Draggable {
     return points as [MathPoint, MathPoint];
   }
 
-  private getAngle(): number {
+  private getAngle(precise = false): number {
     const neighbors = this.getNeighborPoints();
     if (!neighbors) return -1;
     const vector1 = Vector.subtract(this, neighbors[0]);
@@ -189,12 +189,14 @@ export default class Point extends Draggable {
     const angle = Vector.angle(vector1, vector2);
     const degAngle = (angle * 180) / Math.PI;
     const rightWay = ((degAngle - 360) * -1) % 360;
+    if (precise) return rightWay;
     const rounded = Math.round(rightWay * 100) / 100;
     return rounded;
   }
 
   protected getValueLabel(): string {
-    let angle = this.getAngle();
+    // round once: 60.945° rounded to 60.95° first would show as 61°
+    let angle = this.getAngle(true);
     if (angle === -1) return '';
     if (this.showOutsideAngle) angle = 360 - angle;
     return `${Numbers.round(angle)}°`;

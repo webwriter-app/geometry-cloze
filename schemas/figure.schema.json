@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cdn.jsdelivr.net/npm/@webwriter/geometry-cloze@3/schemas/figure.schema.json",
+  "title": "Geometry Cloze figure",
+  "description": "The objects of the figure. Positions are canvas units: x from 0 (left) to 1000, y from 0 (top) to 700, growing downward; a grid cell is 50 units. Coordinates may be decimals and are kept as written; only a point that an author drags snaps to the grid. The widget rewrites the block after each edit. A `.json` file that the widget imports or exports has the same form; an imported file may also hold the `elements` list alone.",
+  "type": "object",
+  "properties": {
+    "elements": {
+      "type": "array",
+      "description": "The shapes and divider lines. The first object is drawn on top. Missing: an empty canvas.",
+      "items": {
+        "oneOf": [{ "$ref": "#/$defs/shape" }, { "$ref": "#/$defs/dividerLine" }]
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Identifies the object, unique in the figure across shapes, points, lines and divider lines. Numbering the objects 1, 2, 3, … in order is simplest."
+    },
+    "color": {
+      "type": "string",
+      "description": "A CSS color. The editor's palette: black #131316, red #dc2626, orange #ea580c, yellow #ca8a04, lime #65a30d, green #16a34a, cyan #0891b2, blue #2563eb, violet #7c3aed, pink #db2777.",
+      "examples": ["#2563eb", "transparent"]
+    },
+    "labelStyle": {
+      "enum": ["value", "name"],
+      "default": "value",
+      "description": "What a shown label says: `value`, the measured value; `name`, the `labelName`."
+    },
+    "labelName": {
+      "type": "string",
+      "description": "The text of a label whose `labelStyle` is `name`, shown as written. Without `\"labelStyle\":\"name\"` the label shows the measured value instead. The editor offers a–z for lines and Greek letters (α, β, γ, …) for corners.",
+      "examples": ["a", "α"]
+    },
+    "labelColor": {
+      "$ref": "#/$defs/color",
+      "description": "Color of the label text, and of an angle mark. Default #131316."
+    },
+    "lineWidth": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "default": 3,
+      "description": "Stroke width in canvas units. The editor offers 1, 2, 3, 5 and 7."
+    },
+    "shadow": {
+      "type": "boolean",
+      "default": false,
+      "description": "Adds a soft drop shadow."
+    },
+    "reference": {
+      "type": "object",
+      "description": "A line end at a point of the same shape; the line follows the point.",
+      "required": ["_type", "id"],
+      "properties": {
+        "_type": { "const": "reference", "description": "Marks a reference." },
+        "id": { "$ref": "#/$defs/id", "description": "The `id` of a point among the children of the same shape." }
+      }
+    },
+    "absolute": {
+      "type": "object",
+      "description": "A line end at a fixed position.",
+      "required": ["_type", "x", "y"],
+      "properties": {
+        "_type": { "const": "absolute", "description": "Marks a fixed position." },
+        "x": { "type": "number", "description": "Horizontal position in canvas units." },
+        "y": { "type": "number", "description": "Vertical position in canvas units, growing downward." }
+      }
+    },
+    "point": {
+      "type": "object",
+      "title": "Point",
+      "description": "A corner or end of a shape, or a single point, drawn as a dot.",
+      "required": ["_type", "id", "x", "y"],
+      "properties": {
+        "_type": { "const": "point", "description": "Marks a point." },
+        "id": { "$ref": "#/$defs/id" },
+        "x": { "type": "number", "description": "Horizontal position in canvas units, 0 (left) to 1000." },
+        "y": { "type": "number", "description": "Vertical position in canvas units, 0 (top) to 700." },
+        "fill": { "$ref": "#/$defs/color", "description": "Color of the dot. Default #131316; `transparent` hides it." },
+        "size": { "type": "number", "exclusiveMinimum": 0, "default": 7, "description": "Radius of the dot in canvas units." },
+        "showLabel": {
+          "type": "boolean",
+          "default": false,
+          "description": "Marks the angle at a corner joined by two lines: an arc with the measured angle in degrees, or the `labelName`. With the widget's `abstractrightangle`, a corner of 90° gets a small square without text instead. A point without two lines shows only a `name` label, starting 10 units right of and above the point."
+        },
+        "showOutsideAngle": { "type": "boolean", "default": false, "description": "Marks the outside angle, 360° minus the inside one." },
+        "labelStyle": { "$ref": "#/$defs/labelStyle" },
+        "labelName": { "$ref": "#/$defs/labelName" },
+        "labelColor": { "$ref": "#/$defs/labelColor" },
+        "shadow": { "$ref": "#/$defs/shadow" }
+      }
+    },
+    "line": {
+      "type": "object",
+      "title": "Line",
+      "description": "A side of a shape between two of its points.",
+      "required": ["_type", "id", "start", "end"],
+      "properties": {
+        "_type": { "const": "line", "description": "Marks a line." },
+        "id": { "$ref": "#/$defs/id" },
+        "start": {
+          "oneOf": [{ "$ref": "#/$defs/reference" }, { "$ref": "#/$defs/absolute" }],
+          "description": "One end, normally a `reference` to one of the two points around the line, in either order."
+        },
+        "end": {
+          "oneOf": [{ "$ref": "#/$defs/reference" }, { "$ref": "#/$defs/absolute" }],
+          "description": "The other end."
+        },
+        "stroke": { "$ref": "#/$defs/color", "description": "Line color. Default #131316." },
+        "lineWidth": { "$ref": "#/$defs/lineWidth" },
+        "dashed": { "type": "boolean", "default": false, "description": "Draws the line dashed." },
+        "showLabel": {
+          "type": "boolean",
+          "default": false,
+          "description": "Shows a label beside the middle of the line, outside the shape: its length in grid cells times the widget's `scale`, or the `labelName`. A value label gives the length away, so a side whose length learners work out gets no label or a `name` label."
+        },
+        "labelStyle": { "$ref": "#/$defs/labelStyle" },
+        "labelName": { "$ref": "#/$defs/labelName" },
+        "labelColor": { "$ref": "#/$defs/labelColor" },
+        "shadow": { "$ref": "#/$defs/shadow" }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "title": "Shape",
+      "description": "A polygon, an open path, a segment or a single point.",
+      "required": ["_type", "id", "children"],
+      "properties": {
+        "_type": { "const": "element", "description": "Marks a shape." },
+        "id": { "$ref": "#/$defs/id" },
+        "children": {
+          "type": "array",
+          "description": "Points and lines in turn: point, line, point, line, …, where each line joins the points before and after it; a polygon ends with the line from the last point back to the first. One point alone is a single point; point, line, point is a segment. List the corners of a polygon clockwise as seen on screen, starting at any corner, such as left base corner, apex, right base corner; otherwise each angle label shows the outside angle, such as 270° for a right angle.",
+          "items": {
+            "oneOf": [{ "$ref": "#/$defs/point" }, { "$ref": "#/$defs/line" }]
+          }
+        },
+        "closed": {
+          "type": "boolean",
+          "description": "Whether the points form a polygon that can be filled. With three or more children it defaults to true, so a segment or an open path needs false; below three children it is always false."
+        },
+        "fill": {
+          "$ref": "#/$defs/color",
+          "description": "Fill of a closed polygon. Default transparent; the editor writes a palette color with alpha 50, a light tint such as #16a34a50 for light green."
+        },
+        "showLabel": {
+          "type": "boolean",
+          "default": false,
+          "description": "Shows a label at the center of the points: the values that `showArea` and `showPerimeter` select, or the `labelName`. An area alone is a bare number; otherwise each value gets the prefix Area: or Perimeter: in the widget's language, one per row."
+        },
+        "showArea": { "type": "boolean", "default": false, "description": "Shows the area of the polygon in the value label, in square grid cells times `scale` squared. Needs `showLabel`." },
+        "showPerimeter": { "type": "boolean", "default": false, "description": "Shows the perimeter in the value label, including the side from the last point back to the first. Needs `showLabel`." },
+        "labelStyle": { "$ref": "#/$defs/labelStyle" },
+        "labelName": { "$ref": "#/$defs/labelName" },
+        "labelColor": { "$ref": "#/$defs/labelColor" }
+      }
+    },
+    "dividerLine": {
+      "type": "object",
+      "title": "Divider line",
+      "description": "A free line that belongs to no shape, always dashed and faint, for example to split a composite shape into parts. To split a right-angled polygon with an inner (reflex) corner into rectangles, continue an edge of that corner straight across the inside to the opposite side; a divider on an existing side splits nothing.",
+      "required": ["_type", "id", "start", "end"],
+      "properties": {
+        "_type": { "const": "divider-line", "description": "Marks a divider line." },
+        "id": { "$ref": "#/$defs/id" },
+        "start": { "$ref": "#/$defs/absolute", "description": "One end." },
+        "end": { "$ref": "#/$defs/absolute", "description": "The other end." },
+        "stroke": { "$ref": "#/$defs/color", "description": "Line color. Default #131316; a hex color (#rrggbb or #rrggbbaa) is drawn with alpha 50." },
+        "lineWidth": { "$ref": "#/$defs/lineWidth" },
+        "showLabel": { "type": "boolean", "default": false, "description": "Shows its length, or the `labelName`, at the middle of the line." },
+        "labelStyle": { "$ref": "#/$defs/labelStyle" },
+        "labelName": { "$ref": "#/$defs/labelName" },
+        "labelColor": { "$ref": "#/$defs/labelColor" },
+        "shadow": { "$ref": "#/$defs/shadow" }
+      }
+    }
+  }
+}

@@ -2,6 +2,7 @@
 import "mocha/mocha.js";
 import { assert } from "chai";
 import { getMochaConfig } from "@webwriter/build/test";
+import Shape from "../src/components/elements/shape";
 import { block, children, cleanup, mount, shown, snippet, until } from "./helpers";
 
 mocha.setup(getMochaConfig());
@@ -30,6 +31,20 @@ describe("<ww-geometry-cloze> data, settings and localization", function () {
       assert.equal(block(empty)!.getAttribute("type"), "application/json");
       assert.equal(block(empty)!.getAttribute("slot"), "data");
       assert.isFalse(block(empty)!.hasAttribute("src"));
+    });
+    it("gives a drawn object ids that the data does not use yet", async function () {
+      const el = await mount(false);
+      // as the point tool does: the point takes the next id, then its shape
+      const draw = () => {
+        const shape = Shape.createPoint(el.manager, { x: 300, y: 300 });
+        el.manager.addChild(shape);
+        return shape;
+      };
+      const next = draw().id + 1;
+      el.manager.import({ children: [{ _type: "element", id: next + 3, children: [{ _type: "point", id: next + 2, x: 100, y: 100 }] }] });
+      draw();
+      const ids = shown(el).flatMap((shape: any) => [shape.id, ...shape.children.map((child: any) => child.id)]);
+      assert.equal(new Set(ids).size, ids.length, `ids ${ids}`);
     });
   });
 
@@ -140,6 +155,36 @@ describe("<ww-geometry-cloze> data, settings and localization", function () {
       ctx.clearRect = clearRect;
       assert.isAtLeast(draws, 1);
       assert.isAtMost(draws, 2);
+    });
+
+    const triangle = (a: [number, number], b: [number, number], c: [number, number], corner: object) => [{
+      _type: "element", id: 1, children: [
+        { _type: "point", id: 2, x: a[0], y: a[1] },
+        { _type: "line", id: 3, start: { _type: "reference", id: 2 }, end: { _type: "reference", id: 4 } },
+        { _type: "point", id: 4, x: b[0], y: b[1], showLabel: true, ...corner },
+        { _type: "line", id: 5, start: { _type: "reference", id: 4 }, end: { _type: "reference", id: 6 } },
+        { _type: "point", id: 6, x: c[0], y: c[1] },
+        { _type: "line", id: 7, start: { _type: "reference", id: 6 }, end: { _type: "reference", id: 2 } }
+      ]
+    }];
+    const svg = (el: any) => new DOMParser().parseFromString(el.manager.toSvg(), "image/svg+xml");
+
+    it("rounds an angle label once", async function () {
+      const el = await mount(false);
+      // the corner measures 60.945°: rounding to 60.95° first showed 61°
+      el.manager.import({ children: triangle([700, 500], [200, 500], [450, 50], {}) });
+      const labels = [...svg(el).querySelectorAll("text")].map((text) => text.textContent);
+      assert.include(labels, "60.9°");
+    });
+    it("draws the square of an outside right angle at the corner", async function () {
+      const el = await mount(false);
+      // drawn counterclockwise, so the 90° corner is the outside angle
+      el.manager.import({
+        abstractRightAngle: true,
+        children: triangle([200, 100], [200, 300], [500, 300], { showOutsideAngle: true })
+      });
+      const paths = [...svg(el).querySelectorAll("path[fill=none]")].map((path) => path.getAttribute("d"));
+      assert.include(paths, "M200 283.5L216.5 283.5L216.5 300");
     });
   });
 });

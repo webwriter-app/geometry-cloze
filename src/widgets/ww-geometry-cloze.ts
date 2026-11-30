@@ -21,54 +21,28 @@ import { sourceLocale, targetLocales } from '../../localization/generated/locale
 type Texts = { msg: MsgFn };
 
 /**
- * The geometry cloze widgets allows for the creation and embedding of geometric
- * figures. It provides a 1000 x 700 unit wide canvas which can contain
- * arbitrary polygons, lines and points with custom styling, labels and
- * measurements.
+ * A geometry figure for "find the missing value" exercises: polygons, segments, points and dashed divider lines on a 1000 × 700 canvas, labeled with measured lengths, angles, area and perimeter, or with letters (`a`, `α`) for learners to work out. Ask for the missing values in the text or with a quiz widget next to it: this widget has no answer input and checks nothing. Its only child is the data block `<script type="application/json" slot="data">` with the figure. Authors draw and restyle the figure with the toolbar on the canvas; readers see a static picture.
  *
- * If the widget is `contenteditable`, the user can interactively create and
- * edit the shapes on the canvas. Otherwise, the canvas is rendered as a static
- * image.
+ * @data {schemas/figure.schema.json} - The figure: shapes made of points and lines, and divider lines, in canvas units.
  *
- * ### Input
+ * @slot data - Holds the data block; the widget shows nothing else from its children.
  *
- * The canvas takes mouse, pen and touch input (pointer events). A long press
- * with touch does what a right click does. With the keyboard: Tab reaches the
- * toolbar and the canvas; on the canvas the arrow keys move the selection (or a
- * cursor when nothing is selected, in steps of the snapping grid, Alt for fine
- * steps), Enter or Space acts at the cursor like a click, Page Up and Page Down
- * step through the objects, and S, C, D, Shift+A, Delete and Escape work as
- * before.
- *
- * ### Theme
- *
- * The text color follows `--ww-text-color`, the font of the labels follows
- * `--ww-font-family`, and the selection and the keyboard cursor use
- * `--ww-theme-accent-1`. The colors of the drawn objects are authored data and
- * stay as they are.
- *
- * ### Conversions
- *
- * - Export `image/svg+xml`: the objects as an SVG picture of 1000 x 700 units,
- *   without grid, selection or keyboard cursor. Lossy: the picture cannot be
- *   edited again.
- * - Convert to `img`: the same SVG as a data URL.
- * - Import and export `.json`: the `elements` list of the data block
- *   (described at `elements`). Settings such as `scale` are attributes and are
- *   not part of the file. A file with the list alone is accepted too.
- *
- * ### Print
- *
- * The toolbar is hidden and the canvas prints as the picture shown on screen.
+ * @cssprop --ww-text-color - Color of the widget text; the drawn objects keep their own colors.
+ * @cssprop --ww-font-family - Font of the labels on the canvas.
+ * @cssprop --ww-theme-accent-1 - Color of the selection, the keyboard cursor and the focus ring.
  *
  * @part canvas - The drawing area.
  */
 @customElement('ww-geometry-cloze')
 export class WwGeometryCloze extends Settings(LitElementWw, {
   // Lit lowercased the attribute names of these properties; documents keep them.
+  /** Hides the background grid (cells of 50 units), which readers and print otherwise show too. Exported pictures never contain it. */
   hideGrid: { type: Boolean, attribute: 'hidegrid', label: (widget: Texts) => widget.msg('Hide grid') },
+  /** Editor only: new and moved points no longer snap to the 50-unit grid (holding Alt does the same for one drag). Stored coordinates and the reader view are unaffected. */
   disableSnapping: { type: Boolean, attribute: 'disablesnapping', label: (widget: Texts) => widget.msg('Disable snapping') },
+  /** Angle marks (`showLabel` on a point) of 90° become a small square, without arc and without the value or letter. */
   abstractRightAngle: { type: Boolean, attribute: 'abstractrightangle', label: (widget: Texts) => widget.msg('Abstract right angle') },
+  /** Unit of the shown lengths, areas and perimeters: one grid cell (50 units) counts as `scale`, so a 200-unit side shows `4` at 1, `8` at 2 and `1` at 0.25; areas use the square. Other values move to the nearest listed one. */
   scale: {
     type: Number, default: 1, control: 'range', min: 0.01, max: 10,
     steps: [0.01, 0.1, 0.125, 0.25, 0.75, 1, 1.5, 2, 3, 5, 10],
@@ -180,6 +154,10 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
     targetLocales,
     load: (locale) => import(`../../localization/generated/${locale}.ts`)
   });
+  /**
+   * The message catalog of the widget, in its language; the option labels read it.
+   * @internal
+   */
   public readonly msg = this.localize.msg;
 
   #permissions = new Permissions(this);
@@ -190,87 +168,9 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
   #shortcuts = new Shortcuts(this);
 
   /**
-   * A JSON-serialized list of all the objects that make up the canvas. Each
-   * object is either a polygon element or a divider line, described below.
-   *
-   * ### Elements
-   *
-   * - Represents a drawable object on the 1000×700 canvas.
-   * - Every object must include a `"_type"` field to indicate its type.
-   * - Every object must provide a numeric `id` that is unique across the entire
-   *   canvas.
-   *
-   * ### Polygon Object (`"_type": "element"`)
-   *
-   * - `id` (number): Unique identifier for the shape.
-   * - `fill` (string, optional): `'transparent'` or a palette color with a `50`
-   *   alpha suffix (for example `"#2563eb50"`).
-   * - `labelColor` (string, optional): Palette color applied to any label
-   *   rendered for the shape.
-   * - `showArea`, `showPerimeter` (boolean, optional): Enable live area and
-   *   perimeter labels respectively. When either is `true`, required child
-   *   labels are shown automatically.
-   * - `children` (array): Mix of point and line definitions describing the
-   *   polygon.
-   *
-   * ### Point Child (`"_type": "point"`)
-   *
-   * - `id` (number): Unique identifier within the shape.
-   * - `x`, `y` (number): Absolute coordinates on the canvas.
-   * - `fill` (string, optional): Palette color for the point marker. When
-   *   omitted, the point defaults to black.
-   * - `showLabel` (boolean, optional): When `true`, renders an angle marker
-   *   and label around the point.
-   * - `labelColor` (string, optional): Palette color for the angle label.
-   * - `labelStyle` (string, optional): `'name'` renders a fixed letter;
-   *   `'value'` displays the measured angle.
-   * - `labelName` (string, optional): One of `['α','β','γ','δ','ε','ζ','η','θ',
-   *   'ι','κ','λ','μ','ν','ξ','ο','π','ρ','σ','τ','υ','φ','χ','ω','ϡ','ͳ','ϸ']`
-   *   when `labelStyle` is `'name'`.
-   * - `showOutsideAngle` (boolean, optional): When `true`, the displayed angle
-   *   wraps around the exterior.
-   *
-   * ### Line Child (`"_type": "line"`)
-   *
-   * - `id` (number): Unique identifier within the shape.
-   * - `start`, `end` (object): Either `{ "_type": "reference", "id": <pointId> }`
-   *   to reuse a point or `{ "_type": "absolute", "x": number, "y": number }`
-   *   for an independent endpoint.
-   * - `lineWidth` (number, optional): Width of the line in px, should be one
-   *   of `1`, `2`, `3`, `5`, `7`.
-   * - `stroke` (string, optional): Palette color for the stroke.
-   * - `showLabel` (boolean, optional): When `true`, renders a length label
-   *   along the line.
-   * - `labelColor` (string, optional): Palette color for the line label.
-   * - `labelStyle` (string, optional): `'name'` renders a chosen letter;
-   *   `'value'` displays the live length.
-   * - `labelName` (string, optional): One of `['a','b','c','d','e','f','g','h',
-   *   'i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z']`
-   *   when `labelStyle` is `'name'`.
-   *
-   * ### Divider Line (`"_type": "divider-line"`)
-   *
-   * - `id` (number): Unique identifier.
-   * - `start`, `end` (object): Always absolute coordinate objects of the form
-   *   `{ "_type": "absolute", "x": number, "y": number }`.
-   * - `lineWidth`, `stroke`, `labelColor`, `showLabel`, `labelStyle`,
-   *   `labelName`: Same meaning and value sets as for regular lines. Divider
-   *   strokes are automatically rendered with a dashed pattern.
-   *
-   * ### Palette Colors
-   *
-   * | Color  | Hex       |
-   * | ------ | --------- |
-   * | Black  | `#131316` |
-   * | Red    | `#dc2626` |
-   * | Orange | `#ea580c` |
-   * | Yellow | `#ca8a04` |
-   * | Lime   | `#65a30d` |
-   * | Green  | `#16a34a` |
-   * | Cyan   | `#0891b2` |
-   * | Blue   | `#2563eb` |
-   * | Violet | `#7c3aed` |
-   * | Pink   | `#db2777` |
+   * The `elements` list of the data block: shapes (`"_type": "element"`) and
+   * divider lines (`"_type": "divider-line"`), as schemas/figure.schema.json
+   * describes them.
    */
   private get elements(): CanvasData['children'] {
     const { elements } = this.#data.get();
@@ -278,17 +178,14 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
   }
 
   /**
-   * Active editing mode, accepting three possible values:
-   * - `select`: Move and connect objects
-   * - `create`: Create and connect objects
-   * - `divider`: Create divider lines
+   * Author toolbar tool, set by the widget when an author switches tools; it does not change the figure, so leave it out. `select`: move and restyle objects; `create`: add and connect points; `divider`: draw divider lines.
    */
   @property({
     attribute: true,
     reflect: true,
     type: String
   })
-  accessor mode: CanvasData['mode'] = 'select';
+  accessor mode: 'select' | 'create' | 'divider' = 'select';
 
   @query('canvas') private accessor canvas!: HTMLCanvasElement;
 
@@ -389,13 +286,20 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
     }
   }
 
+  /** Switches the author toolbar to the select tool (shortcut S). */
   selectTool() { if (this.manager) this.manager.mode = 'select'; }
+  /** Switches the author toolbar to the tool that adds and connects points (shortcut C). */
   createTool() { if (this.manager) this.manager.mode = 'create'; }
+  /** Switches the author toolbar to the divider line tool (shortcut D). */
   dividerTool() { if (this.manager) this.manager.mode = 'divider'; }
+  /** Deletes the selected objects (Delete or Backspace). */
   deleteSelection() { this.manager?.deleteSelection(); }
+  /** Cancels the current drawing step (Escape). */
   cancel() { this.manager?.cancel(); }
+  /** Selects every object on the canvas (Shift+A). */
   selectAll() { this.manager?.selectAll(); }
 
+  /** Removes all objects: the data block keeps an empty `elements` list. */
   clear() {
     this.#data.set({ elements: [] });
     this.syncElements();
@@ -406,6 +310,7 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
     return this.manager?.export().children ?? this.elements ?? [];
   }
 
+  /** The figure as an SVG file of 1000 × 700 units without grid or selection; null for an empty canvas. */
   exportSvg(): File | null {
     const manager = this.manager;
     if (!manager || !this.currentElements().length) return null;
@@ -414,6 +319,7 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
     });
   }
 
+  /** An `img` element showing the SVG picture as a data URL; null for an empty canvas. */
   toImage(): HTMLImageElement | null {
     const manager = this.manager;
     if (!manager || !this.currentElements().length) return null;
@@ -425,6 +331,7 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
     return image;
   }
 
+  /** A `.json` file with `{"elements":[…]}` as drawn now. */
   exportJson(): File {
     return new File(
       [JSON.stringify({ elements: this.currentElements() }, null, 2)],
@@ -433,6 +340,11 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
     );
   }
 
+  /**
+   * Reads a `.json` file holding `{"elements":[…]}` or the list alone and
+   * returns a function that replaces the figure with it. Rejects text that is
+   * not JSON or does not describe a figure.
+   */
   async importJson(file: File): Promise<() => void> {
     const figure = readFigure(await file.text());
     if ('error' in figure)
