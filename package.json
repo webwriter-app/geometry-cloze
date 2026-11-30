@@ -158,6 +158,7 @@
     "./snippets/geometry-cloze.html": "./snippets/polygon.html",
     "./snippets/polygon.html": "./snippets/polygon2.html",
     "./snippets/right-triangle.html": "./snippets/triangle.html",
+    "./schemas/*": "./schemas/*",
     "./package.json": "./package.json",
     "./icon": "./icon.svg",
     "./preview": "./assets/preview.mp4",

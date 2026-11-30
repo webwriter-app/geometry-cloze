@@ -19,7 +19,10 @@ export default class Element {
     data?: NamedElement
   ) {
     if (data?.name) this.name = data.name;
-    if (data?.id) this._id = data.id;
+    if (data?.id) {
+      this._id = data.id;
+      IDManager.reserve(data.id);
+    }
   }
 
   private _hidden = false;

@@ -8,12 +8,32 @@
       "declarations": [
         {
           "kind": "class",
-          "description": "The geometry cloze widgets allows for the creation and embedding of geometric\nfigures. It provides a 1000 x 700 unit wide canvas which can contain\narbitrary polygons, lines and points with custom styling, labels and\nmeasurements.\n\nIf the widget is `contenteditable`, the user can interactively create and\nedit the shapes on the canvas. Otherwise, the canvas is rendered as a static\nimage.\n\n### Input\n\nThe canvas takes mouse, pen and touch input (pointer events). A long press\nwith touch does what a right click does. With the keyboard: Tab reaches the\ntoolbar and the canvas; on the canvas the arrow keys move the selection (or a\ncursor when nothing is selected, in steps of the snapping grid, Alt for fine\nsteps), Enter or Space acts at the cursor like a click, Page Up and Page Down\nstep through the objects, and S, C, D, Shift+A, Delete and Escape work as\nbefore.\n\n### Theme\n\nThe text color follows `--ww-text-color`, the font of the labels follows\n`--ww-font-family`, and the selection and the keyboard cursor use\n`--ww-theme-accent-1`. The colors of the drawn objects are authored data and\nstay as they are.\n\n### Conversions\n\n- Export `image/svg+xml`: the objects as an SVG picture of 1000 x 700 units,\n  without grid, selection or keyboard cursor. Lossy: the picture cannot be\n  edited again.\n- Convert to `img`: the same SVG as a data URL.\n- Import and export `.json`: the `elements` list of the data block\n  (described at `elements`). Settings such as `scale` are attributes and are\n  not part of the file. A file with the list alone is accepted too.\n\n### Print\n\nThe toolbar is hidden and the canvas prints as the picture shown on screen.",
+          "description": "A geometry figure for \"find the missing value\" exercises: polygons, segments, points and dashed divider lines on a 1000 × 700 canvas, labeled with measured lengths, angles, area and perimeter, or with letters (`a`, `α`) for learners to work out. Ask for the missing values in the text or with a quiz widget next to it: this widget has no answer input and checks nothing. Its only child is the data block `<script type=\"application/json\" slot=\"data\">` with the figure. Authors draw and restyle the figure with the toolbar on the canvas; readers see a static picture.",
           "name": "WwGeometryCloze",
+          "cssProperties": [
+            {
+              "description": "Color of the widget text; the drawn objects keep their own colors.",
+              "name": "--ww-text-color"
+            },
+            {
+              "description": "Font of the labels on the canvas.",
+              "name": "--ww-font-family"
+            },
+            {
+              "description": "Color of the selection, the keyboard cursor and the focus ring.",
+              "name": "--ww-theme-accent-1"
+            }
+          ],
           "cssParts": [
             {
               "description": "The drawing area.",
               "name": "canvas"
+            }
+          ],
+          "slots": [
+            {
+              "description": "Holds the data block; the widget shows nothing else from its children.",
+              "name": "data"
             }
           ],
           "members": [
@@ -51,133 +71,49 @@
             },
             {
               "kind": "field",
-              "name": "msg",
-              "privacy": "public",
-              "readonly": true
-            },
-            {
-              "kind": "field",
-              "name": "#permissions",
-              "privacy": "private",
-              "default": "new Permissions(this)"
-            },
-            {
-              "kind": "field",
-              "name": "#data",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#shortcuts",
-              "privacy": "private",
-              "default": "new Shortcuts(this)"
-            },
-            {
-              "kind": "field",
-              "name": "elements",
-              "type": {
-                "text": "CanvasData['children']"
-              },
-              "privacy": "private",
-              "description": "A JSON-serialized list of all the objects that make up the canvas. Each\nobject is either a polygon element or a divider line, described below.\n\n### Elements\n\n- Represents a drawable object on the 1000×700 canvas.\n- Every object must include a `\"_type\"` field to indicate its type.\n- Every object must provide a numeric `id` that is unique across the entire\n  canvas.\n\n### Polygon Object (`\"_type\": \"element\"`)\n\n- `id` (number): Unique identifier for the shape.\n- `fill` (string, optional): `'transparent'` or a palette color with a `50`\n  alpha suffix (for example `\"#2563eb50\"`).\n- `labelColor` (string, optional): Palette color applied to any label\n  rendered for the shape.\n- `showArea`, `showPerimeter` (boolean, optional): Enable live area and\n  perimeter labels respectively. When either is `true`, required child\n  labels are shown automatically.\n- `children` (array): Mix of point and line definitions describing the\n  polygon.\n\n### Point Child (`\"_type\": \"point\"`)\n\n- `id` (number): Unique identifier within the shape.\n- `x`, `y` (number): Absolute coordinates on the canvas.\n- `fill` (string, optional): Palette color for the point marker. When\n  omitted, the point defaults to black.\n- `showLabel` (boolean, optional): When `true`, renders an angle marker\n  and label around the point.\n- `labelColor` (string, optional): Palette color for the angle label.\n- `labelStyle` (string, optional): `'name'` renders a fixed letter;\n  `'value'` displays the measured angle.\n- `labelName` (string, optional): One of `['α','β','γ','δ','ε','ζ','η','θ',\n  'ι','κ','λ','μ','ν','ξ','ο','π','ρ','σ','τ','υ','φ','χ','ω','ϡ','ͳ','ϸ']`\n  when `labelStyle` is `'name'`.\n- `showOutsideAngle` (boolean, optional): When `true`, the displayed angle\n  wraps around the exterior.\n\n### Line Child (`\"_type\": \"line\"`)\n\n- `id` (number): Unique identifier within the shape.\n- `start`, `end` (object): Either `{ \"_type\": \"reference\", \"id\": <pointId> }`\n  to reuse a point or `{ \"_type\": \"absolute\", \"x\": number, \"y\": number }`\n  for an independent endpoint.\n- `lineWidth` (number, optional): Width of the line in px, should be one\n  of `1`, `2`, `3`, `5`, `7`.\n- `stroke` (string, optional): Palette color for the stroke.\n- `showLabel` (boolean, optional): When `true`, renders a length label\n  along the line.\n- `labelColor` (string, optional): Palette color for the line label.\n- `labelStyle` (string, optional): `'name'` renders a chosen letter;\n  `'value'` displays the live length.\n- `labelName` (string, optional): One of `['a','b','c','d','e','f','g','h',\n  'i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z']`\n  when `labelStyle` is `'name'`.\n\n### Divider Line (`\"_type\": \"divider-line\"`)\n\n- `id` (number): Unique identifier.\n- `start`, `end` (object): Always absolute coordinate objects of the form\n  `{ \"_type\": \"absolute\", \"x\": number, \"y\": number }`.\n- `lineWidth`, `stroke`, `labelColor`, `showLabel`, `labelStyle`,\n  `labelName`: Same meaning and value sets as for regular lines. Divider\n  strokes are automatically rendered with a dashed pattern.\n\n### Palette Colors\n\n| Color  | Hex       |\n| ------ | --------- |\n| Black  | `#131316` |\n| Red    | `#dc2626` |\n| Orange | `#ea580c` |\n| Yellow | `#ca8a04` |\n| Lime   | `#65a30d` |\n| Green  | `#16a34a` |\n| Cyan   | `#0891b2` |\n| Blue   | `#2563eb` |\n| Violet | `#7c3aed` |\n| Pink   | `#db2777` |",
-              "readonly": true
-            },
-            {
-              "kind": "field",
               "name": "mode",
               "type": {
-                "text": "CanvasData['mode']"
+                "text": "'select' | 'create' | 'divider'"
               },
               "default": "'select'",
-              "description": "Active editing mode, accepting three possible values:\n- `select`: Move and connect objects\n- `create`: Create and connect objects\n- `divider`: Create divider lines",
+              "description": "Author toolbar tool, set by the widget when an author switches tools; it does not change the figure, so leave it out. `select`: move and restyle objects; `create`: add and connect points; `divider`: draw divider lines.",
               "attribute": "mode",
               "reflects": true
             },
             {
-              "kind": "field",
-              "name": "canvas",
-              "type": {
-                "text": "HTMLCanvasElement"
-              },
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "manager",
-              "type": {
-                "text": "CanvasManager | null"
-              },
-              "privacy": "private",
-              "default": "null"
-            },
-            {
-              "kind": "field",
-              "name": "locale",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "#lifetime",
-              "privacy": "private",
-              "default": "new AbortController()"
-            },
-            {
-              "kind": "field",
-              "name": "status",
-              "type": {
-                "text": "string"
-              },
-              "privacy": "private",
-              "default": "''"
+              "kind": "method",
+              "name": "selectTool",
+              "description": "Switches the author toolbar to the select tool (shortcut S)."
             },
             {
               "kind": "method",
-              "name": "setupCanvas",
-              "privacy": "private"
+              "name": "createTool",
+              "description": "Switches the author toolbar to the tool that adds and connects points (shortcut C)."
             },
             {
               "kind": "method",
-              "name": "syncElements",
-              "privacy": "private"
+              "name": "dividerTool",
+              "description": "Switches the author toolbar to the divider line tool (shortcut D)."
             },
             {
               "kind": "method",
-              "name": "selectTool"
+              "name": "deleteSelection",
+              "description": "Deletes the selected objects (Delete or Backspace)."
             },
             {
               "kind": "method",
-              "name": "createTool"
+              "name": "cancel",
+              "description": "Cancels the current drawing step (Escape)."
             },
             {
               "kind": "method",
-              "name": "dividerTool"
+              "name": "selectAll",
+              "description": "Selects every object on the canvas (Shift+A)."
             },
             {
               "kind": "method",
-              "name": "deleteSelection"
-            },
-            {
-              "kind": "method",
-              "name": "cancel"
-            },
-            {
-              "kind": "method",
-              "name": "selectAll"
-            },
-            {
-              "kind": "method",
-              "name": "clear"
-            },
-            {
-              "kind": "method",
-              "name": "currentElements",
-              "privacy": "private",
-              "return": {
-                "type": {
-                  "text": "NonNullable<CanvasData['children']>"
-                }
-              },
-              "description": "The objects as drawn now; the data block lags the canvas by a short delay."
+              "name": "clear",
+              "description": "Removes all objects: the data block keeps an empty `elements` list."
             },
             {
               "kind": "method",
@@ -186,7 +122,8 @@
                 "type": {
                   "text": "File | null"
                 }
-              }
+              },
+              "description": "The figure as an SVG file of 1000 × 700 units without grid or selection; null for an empty canvas."
             },
             {
               "kind": "method",
@@ -195,7 +132,8 @@
                 "type": {
                   "text": "HTMLImageElement | null"
                 }
-              }
+              },
+              "description": "An `img` element showing the SVG picture as a data URL; null for an empty canvas."
             },
             {
               "kind": "method",
@@ -204,7 +142,8 @@
                 "type": {
                   "text": "File"
                 }
-              }
+              },
+              "description": "A `.json` file with `{\"elements\":[…]}` as drawn now."
             },
             {
               "kind": "method",
@@ -221,63 +160,93 @@
                     "text": "File"
                   }
                 }
-              ]
+              ],
+              "description": "Reads a `.json` file holding `{\"elements\":[…]}` or the list alone and\nreturns a function that replaces the figure with it. Rejects text that is\nnot JSON or does not describe a figure."
             },
             {
               "kind": "field",
-              "name": "onCanvasValueChange",
+              "name": "hideGrid",
               "type": {
-                "text": "EventListener"
+                "text": "boolean"
               },
-              "privacy": "private"
+              "description": "Hides the background grid (cells of 50 units), which readers and print otherwise show too. Exported pictures never contain it.",
+              "attribute": "hidegrid",
+              "reflects": true
             },
             {
               "kind": "field",
-              "name": "onBeforePrint",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "onAfterPrint",
-              "privacy": "private"
-            },
-            {
-              "kind": "field",
-              "name": "onSelectionAnnounce",
+              "name": "disableSnapping",
               "type": {
-                "text": "EventListener"
+                "text": "boolean"
               },
-              "privacy": "private"
+              "description": "Editor only: new and moved points no longer snap to the 50-unit grid (holding Alt does the same for one drag). Stored coordinates and the reader view are unaffected.",
+              "attribute": "disablesnapping",
+              "reflects": true
             },
             {
               "kind": "field",
-              "name": "onModeAnnounce",
+              "name": "abstractRightAngle",
               "type": {
-                "text": "EventListener"
+                "text": "boolean"
               },
-              "privacy": "private"
+              "description": "Angle marks (`showLabel` on a point) of 90° become a small square, without arc and without the value or letter.",
+              "attribute": "abstractrightangle",
+              "reflects": true
             },
             {
               "kind": "field",
-              "name": "onKeyDown",
-              "privacy": "private",
-              "description": "Keeps the modifier keys for snapping and multi-select, and keeps a key\nthat is pressed on the canvas away from the editor, as before. Tab and the\nkeys of the toolbar controls keep their own behavior. Ctrl/Cmd+Z stays\nwith the editor."
-            },
-            {
-              "kind": "field",
-              "name": "onKeyUp",
-              "privacy": "private"
+              "name": "scale",
+              "type": {
+                "text": "0.01 | 0.1 | 0.125 | 0.25 | 0.75 | 1 | 1.5 | 2 | 3 | 5 | 10"
+              },
+              "description": "Unit of the shown lengths, areas and perimeters: one grid cell (50 units) counts as `scale`, so a 200-unit side shows `4` at 1, `8` at 2 and `1` at 0.25; areas use the square. Other values move to the nearest listed one. From 0.01 to 10.",
+              "attribute": "scale",
+              "reflects": true,
+              "default": "1"
             }
           ],
           "attributes": [
             {
               "name": "mode",
               "type": {
-                "text": "CanvasData['mode']"
+                "text": "'select' | 'create' | 'divider'"
               },
               "default": "'select'",
-              "description": "Active editing mode, accepting three possible values:\n- `select`: Move and connect objects\n- `create`: Create and connect objects\n- `divider`: Create divider lines",
+              "description": "Author toolbar tool, set by the widget when an author switches tools; it does not change the figure, so leave it out. `select`: move and restyle objects; `create`: add and connect points; `divider`: draw divider lines.",
               "fieldName": "mode"
+            },
+            {
+              "name": "hidegrid",
+              "fieldName": "hideGrid",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Hides the background grid (cells of 50 units), which readers and print otherwise show too. Exported pictures never contain it."
+            },
+            {
+              "name": "disablesnapping",
+              "fieldName": "disableSnapping",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Editor only: new and moved points no longer snap to the 50-unit grid (holding Alt does the same for one drag). Stored coordinates and the reader view are unaffected."
+            },
+            {
+              "name": "abstractrightangle",
+              "fieldName": "abstractRightAngle",
+              "type": {
+                "text": "boolean"
+              },
+              "description": "Angle marks (`showLabel` on a point) of 90° become a small square, without arc and without the value or letter."
+            },
+            {
+              "name": "scale",
+              "fieldName": "scale",
+              "type": {
+                "text": "0.01 | 0.1 | 0.125 | 0.25 | 0.75 | 1 | 1.5 | 2 | 3 | 5 | 10"
+              },
+              "description": "Unit of the shown lengths, areas and perimeters: one grid cell (50 units) counts as `scale`, so a 200-unit side shows `4` at 1, `8` at 2 and `1` at 0.25; areas use the square. Other values move to the nearest listed one. From 0.01 to 10.",
+              "default": "1"
             }
           ],
           "mixins": [
@@ -290,6 +259,369 @@
             "name": "LitElementWw",
             "package": "@webwriter/lit"
           },
+          "dataBlocks": [
+            {
+              "schema": {
+                "$schema": "https://json-schema.org/draft/2020-12/schema",
+                "$id": "https://cdn.jsdelivr.net/npm/@webwriter/geometry-cloze@3/schemas/figure.schema.json",
+                "title": "Geometry Cloze figure",
+                "description": "The objects of the figure. Positions are canvas units: x from 0 (left) to 1000, y from 0 (top) to 700, growing downward; a grid cell is 50 units. Coordinates may be decimals and are kept as written; only a point that an author drags snaps to the grid. The widget rewrites the block after each edit. A `.json` file that the widget imports or exports has the same form; an imported file may also hold the `elements` list alone.",
+                "type": "object",
+                "properties": {
+                  "elements": {
+                    "type": "array",
+                    "description": "The shapes and divider lines. The first object is drawn on top. Missing: an empty canvas.",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/$defs/shape"
+                        },
+                        {
+                          "$ref": "#/$defs/dividerLine"
+                        }
+                      ]
+                    }
+                  }
+                },
+                "$defs": {
+                  "id": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Identifies the object, unique in the figure across shapes, points, lines and divider lines. Numbering the objects 1, 2, 3, … in order is simplest."
+                  },
+                  "color": {
+                    "type": "string",
+                    "description": "A CSS color. The editor's palette: black #131316, red #dc2626, orange #ea580c, yellow #ca8a04, lime #65a30d, green #16a34a, cyan #0891b2, blue #2563eb, violet #7c3aed, pink #db2777.",
+                    "examples": [
+                      "#2563eb",
+                      "transparent"
+                    ]
+                  },
+                  "labelStyle": {
+                    "enum": [
+                      "value",
+                      "name"
+                    ],
+                    "default": "value",
+                    "description": "What a shown label says: `value`, the measured value; `name`, the `labelName`."
+                  },
+                  "labelName": {
+                    "type": "string",
+                    "description": "The text of a label whose `labelStyle` is `name`, shown as written. Without `\"labelStyle\":\"name\"` the label shows the measured value instead. The editor offers a–z for lines and Greek letters (α, β, γ, …) for corners.",
+                    "examples": [
+                      "a",
+                      "α"
+                    ]
+                  },
+                  "labelColor": {
+                    "$ref": "#/$defs/color",
+                    "description": "Color of the label text, and of an angle mark. Default #131316."
+                  },
+                  "lineWidth": {
+                    "type": "number",
+                    "exclusiveMinimum": 0,
+                    "default": 3,
+                    "description": "Stroke width in canvas units. The editor offers 1, 2, 3, 5 and 7."
+                  },
+                  "shadow": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Adds a soft drop shadow."
+                  },
+                  "reference": {
+                    "type": "object",
+                    "description": "A line end at a point of the same shape; the line follows the point.",
+                    "required": [
+                      "_type",
+                      "id"
+                    ],
+                    "properties": {
+                      "_type": {
+                        "const": "reference",
+                        "description": "Marks a reference."
+                      },
+                      "id": {
+                        "$ref": "#/$defs/id",
+                        "description": "The `id` of a point among the children of the same shape."
+                      }
+                    }
+                  },
+                  "absolute": {
+                    "type": "object",
+                    "description": "A line end at a fixed position.",
+                    "required": [
+                      "_type",
+                      "x",
+                      "y"
+                    ],
+                    "properties": {
+                      "_type": {
+                        "const": "absolute",
+                        "description": "Marks a fixed position."
+                      },
+                      "x": {
+                        "type": "number",
+                        "description": "Horizontal position in canvas units."
+                      },
+                      "y": {
+                        "type": "number",
+                        "description": "Vertical position in canvas units, growing downward."
+                      }
+                    }
+                  },
+                  "point": {
+                    "type": "object",
+                    "title": "Point",
+                    "description": "A corner or end of a shape, or a single point, drawn as a dot.",
+                    "required": [
+                      "_type",
+                      "id",
+                      "x",
+                      "y"
+                    ],
+                    "properties": {
+                      "_type": {
+                        "const": "point",
+                        "description": "Marks a point."
+                      },
+                      "id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "x": {
+                        "type": "number",
+                        "description": "Horizontal position in canvas units, 0 (left) to 1000."
+                      },
+                      "y": {
+                        "type": "number",
+                        "description": "Vertical position in canvas units, 0 (top) to 700."
+                      },
+                      "fill": {
+                        "$ref": "#/$defs/color",
+                        "description": "Color of the dot. Default #131316; `transparent` hides it."
+                      },
+                      "size": {
+                        "type": "number",
+                        "exclusiveMinimum": 0,
+                        "default": 7,
+                        "description": "Radius of the dot in canvas units."
+                      },
+                      "showLabel": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Marks the angle at a corner joined by two lines: an arc with the measured angle in degrees, or the `labelName`. With the widget's `abstractrightangle`, a corner of 90° gets a small square without text instead. A point without two lines shows only a `name` label, starting 10 units right of and above the point."
+                      },
+                      "showOutsideAngle": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Marks the outside angle, 360° minus the inside one."
+                      },
+                      "labelStyle": {
+                        "$ref": "#/$defs/labelStyle"
+                      },
+                      "labelName": {
+                        "$ref": "#/$defs/labelName"
+                      },
+                      "labelColor": {
+                        "$ref": "#/$defs/labelColor"
+                      },
+                      "shadow": {
+                        "$ref": "#/$defs/shadow"
+                      }
+                    }
+                  },
+                  "line": {
+                    "type": "object",
+                    "title": "Line",
+                    "description": "A side of a shape between two of its points.",
+                    "required": [
+                      "_type",
+                      "id",
+                      "start",
+                      "end"
+                    ],
+                    "properties": {
+                      "_type": {
+                        "const": "line",
+                        "description": "Marks a line."
+                      },
+                      "id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "start": {
+                        "oneOf": [
+                          {
+                            "$ref": "#/$defs/reference"
+                          },
+                          {
+                            "$ref": "#/$defs/absolute"
+                          }
+                        ],
+                        "description": "One end, normally a `reference` to one of the two points around the line, in either order."
+                      },
+                      "end": {
+                        "oneOf": [
+                          {
+                            "$ref": "#/$defs/reference"
+                          },
+                          {
+                            "$ref": "#/$defs/absolute"
+                          }
+                        ],
+                        "description": "The other end."
+                      },
+                      "stroke": {
+                        "$ref": "#/$defs/color",
+                        "description": "Line color. Default #131316."
+                      },
+                      "lineWidth": {
+                        "$ref": "#/$defs/lineWidth"
+                      },
+                      "dashed": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Draws the line dashed."
+                      },
+                      "showLabel": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shows a label beside the middle of the line, outside the shape: its length in grid cells times the widget's `scale`, or the `labelName`. A value label gives the length away, so a side whose length learners work out gets no label or a `name` label."
+                      },
+                      "labelStyle": {
+                        "$ref": "#/$defs/labelStyle"
+                      },
+                      "labelName": {
+                        "$ref": "#/$defs/labelName"
+                      },
+                      "labelColor": {
+                        "$ref": "#/$defs/labelColor"
+                      },
+                      "shadow": {
+                        "$ref": "#/$defs/shadow"
+                      }
+                    }
+                  },
+                  "shape": {
+                    "type": "object",
+                    "title": "Shape",
+                    "description": "A polygon, an open path, a segment or a single point.",
+                    "required": [
+                      "_type",
+                      "id",
+                      "children"
+                    ],
+                    "properties": {
+                      "_type": {
+                        "const": "element",
+                        "description": "Marks a shape."
+                      },
+                      "id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "children": {
+                        "type": "array",
+                        "description": "Points and lines in turn: point, line, point, line, …, where each line joins the points before and after it; a polygon ends with the line from the last point back to the first. One point alone is a single point; point, line, point is a segment. List the corners of a polygon clockwise as seen on screen, starting at any corner, such as left base corner, apex, right base corner; otherwise each angle label shows the outside angle, such as 270° for a right angle.",
+                        "items": {
+                          "oneOf": [
+                            {
+                              "$ref": "#/$defs/point"
+                            },
+                            {
+                              "$ref": "#/$defs/line"
+                            }
+                          ]
+                        }
+                      },
+                      "closed": {
+                        "type": "boolean",
+                        "description": "Whether the points form a polygon that can be filled. With three or more children it defaults to true, so a segment or an open path needs false; below three children it is always false."
+                      },
+                      "fill": {
+                        "$ref": "#/$defs/color",
+                        "description": "Fill of a closed polygon. Default transparent; the editor writes a palette color with alpha 50, a light tint such as #16a34a50 for light green."
+                      },
+                      "showLabel": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shows a label at the center of the points: the values that `showArea` and `showPerimeter` select, or the `labelName`. An area alone is a bare number; otherwise each value gets the prefix Area: or Perimeter: in the widget's language, one per row."
+                      },
+                      "showArea": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shows the area of the polygon in the value label, in square grid cells times `scale` squared. Needs `showLabel`."
+                      },
+                      "showPerimeter": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shows the perimeter in the value label, including the side from the last point back to the first. Needs `showLabel`."
+                      },
+                      "labelStyle": {
+                        "$ref": "#/$defs/labelStyle"
+                      },
+                      "labelName": {
+                        "$ref": "#/$defs/labelName"
+                      },
+                      "labelColor": {
+                        "$ref": "#/$defs/labelColor"
+                      }
+                    }
+                  },
+                  "dividerLine": {
+                    "type": "object",
+                    "title": "Divider line",
+                    "description": "A free line that belongs to no shape, always dashed and faint, for example to split a composite shape into parts. To split a right-angled polygon with an inner (reflex) corner into rectangles, continue an edge of that corner straight across the inside to the opposite side; a divider on an existing side splits nothing.",
+                    "required": [
+                      "_type",
+                      "id",
+                      "start",
+                      "end"
+                    ],
+                    "properties": {
+                      "_type": {
+                        "const": "divider-line",
+                        "description": "Marks a divider line."
+                      },
+                      "id": {
+                        "$ref": "#/$defs/id"
+                      },
+                      "start": {
+                        "$ref": "#/$defs/absolute",
+                        "description": "One end."
+                      },
+                      "end": {
+                        "$ref": "#/$defs/absolute",
+                        "description": "The other end."
+                      },
+                      "stroke": {
+                        "$ref": "#/$defs/color",
+                        "description": "Line color. Default #131316; a hex color (#rrggbb or #rrggbbaa) is drawn with alpha 50."
+                      },
+                      "lineWidth": {
+                        "$ref": "#/$defs/lineWidth"
+                      },
+                      "showLabel": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Shows its length, or the `labelName`, at the middle of the line."
+                      },
+                      "labelStyle": {
+                        "$ref": "#/$defs/labelStyle"
+                      },
+                      "labelName": {
+                        "$ref": "#/$defs/labelName"
+                      },
+                      "labelColor": {
+                        "$ref": "#/$defs/labelColor"
+                      },
+                      "shadow": {
+                        "$ref": "#/$defs/shadow"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "The figure: shapes made of points and lines, and divider lines, in canvas units."
+            }
+          ],
           "tagName": "ww-geometry-cloze",
           "customElement": true
         }
