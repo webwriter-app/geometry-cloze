@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Geometry Cloze (`@webwriter/geometry-cloze@3.1.2`)
-[License: MIT](LICENSE) · Version 3.1.2 · `npm install @webwriter/geometry-cloze`
+# Geometry Cloze (`@webwriter/geometry-cloze@3.2.0`)
+[License: MIT](LICENSE) · Version 3.2.0 · `npm install @webwriter/geometry-cloze`
 
 Create and view geometry exercises with coloring, styling and labeling options.
 <!-- webwriter:metadata:end -->
