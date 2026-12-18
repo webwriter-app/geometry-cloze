@@ -1,3 +1,4 @@
+import { checkFileSize } from '@webwriter/widget/messages/shared';
 import type { MsgFn } from "@lit/localize";
 import { str } from "@lit/localize";
 import { LitElementWw } from '@webwriter/lit';
@@ -14,7 +15,7 @@ import Objects from '../model/objects';
 import { readFigure } from '../model/figure-json';
 import { LitElement } from 'lit';
 
-import '@shoelace-style/shoelace/dist/themes/light.css';
+import '@webwriter/lit/shoelace.css';
 import { sourceLocale, targetLocales } from '../../localization/generated/locale-codes.js';
 
 /** What a drawer text reads from the widget: its catalog. */
@@ -37,14 +38,14 @@ type Texts = { msg: MsgFn };
 export class WwGeometryCloze extends Settings(LitElementWw, {
   // Lit lowercased the attribute names of these properties; documents keep them.
   /** Hides the background grid (cells of 50 units), which readers and print otherwise show too. Exported pictures never contain it. */
-  hideGrid: { type: Boolean, attribute: 'hidegrid', label: (widget: Texts) => widget.msg('Hide grid') },
+  hideGrid: { type: "checkbox", attribute: 'hidegrid', label: (widget: Texts) => widget.msg('Hide grid') },
   /** Editor only: new and moved points no longer snap to the 50-unit grid (holding Alt does the same for one drag). Stored coordinates and the reader view are unaffected. */
-  disableSnapping: { type: Boolean, attribute: 'disablesnapping', label: (widget: Texts) => widget.msg('Disable snapping') },
+  disableSnapping: { type: "checkbox", attribute: 'disablesnapping', label: (widget: Texts) => widget.msg('Disable snapping') },
   /** Angle marks (`showLabel` on a point) of 90° become a small square, without arc and without the value or letter. */
-  abstractRightAngle: { type: Boolean, attribute: 'abstractrightangle', label: (widget: Texts) => widget.msg('Abstract right angle') },
+  abstractRightAngle: { type: "checkbox", attribute: 'abstractrightangle', label: (widget: Texts) => widget.msg('Abstract right angle') },
   /** Unit of the shown lengths, areas and perimeters: one grid cell (50 units) counts as `scale`, so a 200-unit side shows `4` at 1, `8` at 2 and `1` at 0.25; areas use the square. Other values move to the nearest listed one. */
   scale: {
-    type: Number, default: 1, control: 'range', min: 0.01, max: 10,
+    type: "range", default: 1, min: 0.01, max: 10,
     steps: [0.01, 0.1, 0.125, 0.25, 0.75, 1, 1.5, 2, 3, 5, 10],
     label: (widget: Texts) => widget.msg('Scale'),
     description: (widget: Texts) => widget.msg('Scales labels for lengths and sizes.')
@@ -127,27 +128,29 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
     delegatesFocus: true
   };
 
-  static convertFrom = { '.json': 'importJson' };
-  static convertTo = {
-    'image/svg+xml': 'exportSvg',
-    '.json': 'exportJson',
-    img: 'toImage'
-  };
+  static conversions = { img: { to: 'toImage' } };
 
-  static override actions = {
-    selectTool: { label: 'Select and move objects', shortcut: 'S', can: 'edit', hidden: true },
-    createTool: { label: 'Create and connect objects', shortcut: 'C', can: 'edit', hidden: true },
-    dividerTool: { label: 'Create divider lines', shortcut: 'D', can: 'edit', hidden: true },
-    deleteSelection: { label: 'Delete selected objects', shortcut: ['Delete', 'Backspace'], can: 'edit', hidden: true },
-    cancel: { label: 'Cancel the current step', shortcut: 'Escape', can: 'edit', hidden: true },
-    selectAll: { label: 'Select all objects', shortcut: 'Shift+A', can: 'edit', hidden: true },
-    clear: {
-      label: (widget: Texts) => widget.msg('Clear canvas'),
-      confirm: (widget: Texts) => widget.msg('Remove all objects from the canvas?'),
-      intent: 'danger' as const,
-      can: 'edit'
-    }
-  };
+  override get options() {
+    return {
+      ...super.options,
+      importJson: { type: "file" as const, accept: ".json", label: { _: "Import JSON", de: "JSON importieren" } },
+      exportSvg: { type: "button" as const, label: { _: "Export SVG", de: "SVG exportieren" } },
+      exportJson: { type: "button" as const, label: { _: "Export JSON", de: "JSON exportieren" } },
+      selectTool: { type: "button" as const, label: 'Select and move objects', shortcut: 'S', can: 'edit', hidden: true },
+      createTool: { type: "button" as const, label: 'Create and connect objects', shortcut: 'C', can: 'edit', hidden: true },
+      dividerTool: { type: "button" as const, label: 'Create divider lines', shortcut: 'D', can: 'edit', hidden: true },
+      deleteSelection: { type: "button" as const, label: 'Delete selected objects', shortcut: ['Delete', 'Backspace'], can: 'edit', hidden: true },
+      cancel: { type: "button" as const, label: 'Cancel the current step', shortcut: 'Escape', can: 'edit', hidden: true },
+      selectAll: { type: "button" as const, label: 'Select all objects', shortcut: 'Shift+A', can: 'edit', hidden: true },
+      clear: {
+        type: "button" as const,
+        label: this.msg('Clear canvas'),
+        confirm: this.msg('Remove all objects from the canvas?'),
+        intent: 'danger' as const,
+        can: 'edit'
+      },
+    };
+  }
 
   protected localize = localizer(this, {
     sourceLocale,
@@ -200,8 +203,8 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
   connectedCallback() {
     if (this.#lifetime.signal.aborted) this.#lifetime = new AbortController();
     super.connectedCallback();
-    window.addEventListener('beforeprint', this.onBeforePrint, { signal: this.#lifetime.signal });
-    window.addEventListener('afterprint', this.onAfterPrint, { signal: this.#lifetime.signal });
+    this.ownerDocument.defaultView?.addEventListener('beforeprint', this.onBeforePrint, { signal: this.#lifetime.signal });
+    this.ownerDocument.defaultView?.addEventListener('afterprint', this.onAfterPrint, { signal: this.#lifetime.signal });
     // After the Shortcuts listener of the host, which skips a key that is already handled.
     this.addEventListener('keydown', this.onKeyDown);
     this.addEventListener('keyup', this.onKeyUp);
@@ -345,7 +348,8 @@ export class WwGeometryCloze extends Settings(LitElementWw, {
    * returns a function that replaces the figure with it. Rejects text that is
    * not JSON or does not describe a figure.
    */
-  async importJson(file: File): Promise<() => void> {
+  async importJson([file]: File[]): Promise<() => void> {
+    await checkFileSize(this, file);
     const figure = readFigure(await file.text());
     if ('error' in figure)
       throw new Error(

@@ -4,7 +4,7 @@ import { css, html, PropertyValues, TemplateResult } from 'lit';
 import { property, state } from 'lit/decorators.js';
 import { str } from '@lit/localize';
 
-import '@shoelace-style/shoelace/dist/themes/light.css';
+import '@webwriter/lit/shoelace.css';
 
 import SlButton from '@shoelace-style/shoelace/dist/components/button/button.component.js';
 import SlTooltip from '@shoelace-style/shoelace/dist/components/tooltip/tooltip.component.js';

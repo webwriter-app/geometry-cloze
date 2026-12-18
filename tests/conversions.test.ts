@@ -16,8 +16,8 @@ describe("<ww-geometry-cloze> conversions", function () {
 
   it("declares the formats it converts", function () {
     const widget = customElements.get("ww-geometry-cloze") as any;
-    assert.deepEqual(Object.keys(widget.convertFrom), [".json"]);
-    assert.deepEqual(Object.keys(widget.convertTo), ["image/svg+xml", ".json", "img"]);
+    assert.containsAllKeys(new widget().options, ["importJson", "exportSvg", "exportJson"]);
+    assert.deepEqual(widget.conversions, { img: { to: "toImage" } });
   });
 
   describe("SVG", function () {
@@ -70,7 +70,7 @@ describe("<ww-geometry-cloze> conversions", function () {
     it("reads a file and applies it only when asked", async function () {
       const el = await mount(false);
       const before = JSON.stringify(children(el));
-      const apply = await el.importJson(fixtureFile());
+      const apply = await el.importJson([fixtureFile()]);
       assert.equal(JSON.stringify(children(el)), before);
       apply();
       await until(() => children(el).length === 2, "the data block to change");
@@ -78,7 +78,7 @@ describe("<ww-geometry-cloze> conversions", function () {
     });
     it("accepts the list alone", async function () {
       const el = await mount(false);
-      const apply = await el.importJson(fixtureFile(JSON.stringify(figure.elements)));
+      const apply = await el.importJson([fixtureFile(JSON.stringify(figure.elements))]);
       apply();
       await until(() => children(el).length === 2, "the data block to change");
     });
@@ -88,7 +88,7 @@ describe("<ww-geometry-cloze> conversions", function () {
       for (const text of ["not json", "{}", '{"elements":[{"_type":"circle","id":1}]}', '{"elements":[{"_type":"element","id":1,"children":[{"_type":"point","id":2}]}]}']) {
         let message = "";
         try {
-          await el.importJson(fixtureFile(text));
+          await el.importJson([fixtureFile(text)]);
         } catch (error) {
           message = (error as Error).message;
         }
@@ -98,22 +98,22 @@ describe("<ww-geometry-cloze> conversions", function () {
     });
     it("round-trips the figure", async function () {
       const el = await mount(false);
-      (await el.importJson(fixtureFile()))();
+      (await el.importJson([fixtureFile()]))();
       await until(() => shown(el).length === 2, "the canvas to change");
       const file = el.exportJson() as File;
       assert.equal(file.type, "application/json");
       assert.match(file.name, /\.json$/);
       const exported = JSON.parse(await file.text());
       const other = await mount(false);
-      (await other.importJson(file))();
+      (await other.importJson([file]))();
       await until(() => shown(other).length === 2, "the second canvas to change");
       assert.deepEqual(other.exportJson ? JSON.parse(await other.exportJson().text()) : null, exported);
     });
   });
 
   describe("clear", function () {
-    it("is a confirmed danger action", function () {
-      const action = (customElements.get("ww-geometry-cloze") as any).actions.clear;
+    it("is a confirmed danger action", async function () {
+      const action = (await mount(true)).options.clear;
       assert.equal(action.intent, "danger");
       assert.isOk(action.confirm);
     });

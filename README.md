@@ -1,6 +1,6 @@
 <!-- webwriter:metadata:start -->
-# Geometry Cloze (`@webwriter/geometry-cloze@3.2.0`)
-[License: MIT](LICENSE) · Version 3.2.0 · `npm install @webwriter/geometry-cloze`
+# Geometry Cloze (`@webwriter/geometry-cloze@3.3.0`)
+[License: MIT](LICENSE) · Version 3.3.0 · `npm install @webwriter/geometry-cloze`
 
 Create and view geometry exercises with coloring, styling and labeling options.
 <!-- webwriter:metadata:end -->
@@ -439,9 +439,9 @@ A geometry figure for "find the missing value" exercises: polygons, segments, po
 - `exportSvg()`: The figure as an SVG file of 1000 × 700 units without grid or selection; null for an empty canvas.
 - `toImage()`: An `img` element showing the SVG picture as a data URL; null for an empty canvas.
 - `exportJson()`: A `.json` file with `{"elements":[…]}` as drawn now.
-- `importJson(file)`: Reads a `.json` file holding `{"elements":[…]}` or the list alone and returns a function that replaces the figure with it. Rejects text that is not JSON or does not describe a figure.
+- `importJson([file])`: Reads a `.json` file holding `{"elements":[…]}` or the list alone and returns a function that replaces the figure with it. Rejects text that is not JSON or does not describe a figure.
 
-**Editing config:** `label: Geometry Cloze` · `importFormats: .json` · `exportFormats: image/svg+xml, .json`
+**Editing config:** `label: Geometry Cloze`
 
 ## Examples
 Markup from the package's snippets: the most complete example of each widget variant, and one from each snippet. `…` marks a data URL shortened to its media type. Copy the structure and attribute encoding, then replace the content.
@@ -523,4 +523,4 @@ Examples and templates that WebWriter inserts as they are: Geometry Cloze (`@web
 <!-- webwriter:reference:end -->
 
 ---
-*Generated with @webwriter/build@1.16.0*
+*Generated with @webwriter/build@2.0.0*

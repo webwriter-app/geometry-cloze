@@ -97,7 +97,7 @@ describe("<ww-geometry-cloze> data, settings and localization", function () {
     it("carries the attribute and the control in the editor options", function () {
       const o = el.options;
       assert.equal(o.hideGrid.attribute, "hidegrid");
-      assert.equal(o.scale.control, "range");
+      assert.equal(o.scale.type, "range");
       assert.equal(o.scale.steps.length, 11);
       assert.equal(o.disableSnapping.attribute, "disablesnapping");
       assert.equal(o.abstractRightAngle.attribute, "abstractrightangle");
