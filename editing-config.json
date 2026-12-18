@@ -601,13 +601,6 @@
       "sw": "Mazoezi ya jiometri",
       "ha": "Atisayen lissafin siffofi",
       "af": "Meetkunde-invuloefening"
-    },
-    "importFormats": [
-      ".json"
-    ],
-    "exportFormats": [
-      "image/svg+xml",
-      ".json"
-    ]
+    }
   }
 }

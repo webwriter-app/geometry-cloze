@@ -100,12 +100,13 @@ describe("<ww-geometry-cloze> shortcuts", function () {
       assert.isAbove(before, 0);
     });
     it("runs a shortcut as one undo transaction", async function () {
-      const seen: string[] = [];
-      for (const type of ["ww-transactionstart", "ww-transactionend"]) el.addEventListener(type, () => seen.push(type), true);
+      const signals: AbortSignal[] = [];
+      el.addEventListener("ww-transaction", (event: Event) => {
+        signals.push((event as CustomEvent<{ signal: AbortSignal }>).detail.signal);
+      }, true);
       key(el, { key: "d" });
-      await until(() => seen.length >= 2, "the transaction events");
-      assert.equal(seen[0], "ww-transactionstart");
-      assert.equal(seen.at(-1), "ww-transactionend");
+      await until(() => signals.at(-1)?.aborted === true, "the transaction to finish");
+      assert.lengthOf(signals, 1);
     });
     it("writes canvas changes to the same single data block", function () {
       const scripts = el.querySelectorAll(":scope > script");

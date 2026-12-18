@@ -39,30 +39,17 @@
           "members": [
             {
               "kind": "field",
-              "name": "convertFrom",
+              "name": "conversions",
               "type": {
                 "text": "object"
               },
               "static": true,
-              "default": "{ '.json': 'importJson' }"
+              "default": "{ img: { to: 'toImage' } }"
             },
             {
               "kind": "field",
-              "name": "convertTo",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ 'image/svg+xml': 'exportSvg', '.json': 'exportJson', img: 'toImage' }"
-            },
-            {
-              "kind": "field",
-              "name": "actions",
-              "type": {
-                "text": "object"
-              },
-              "static": true,
-              "default": "{ selectTool: { label: 'Select and move objects', shortcut: 'S', can: 'edit', hidden: true }, createTool: { label: 'Create and connect objects', shortcut: 'C', can: 'edit', hidden: true }, dividerTool: { label: 'Create divider lines', shortcut: 'D', can: 'edit', hidden: true }, deleteSelection: { label: 'Delete selected objects', shortcut: ['Delete', 'Backspace'], can: 'edit', hidden: true }, cancel: { label: 'Cancel the current step', shortcut: 'Escape', can: 'edit', hidden: true }, selectAll: { label: 'Select all objects', shortcut: 'Shift+A', can: 'edit', hidden: true }, clear: { label: (widget: Texts) => widget.msg('Clear canvas'), confirm: (widget: Texts) => widget.msg('Remove all objects from the canvas?'), intent: 'danger' as const, can: 'edit' } }"
+              "name": "options",
+              "readonly": true
             },
             {
               "kind": "field",
@@ -155,9 +142,9 @@
               },
               "parameters": [
                 {
-                  "name": "file",
+                  "name": "[file]",
                   "type": {
-                    "text": "File"
+                    "text": "File[]"
                   }
                 }
               ],
